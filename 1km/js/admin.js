@@ -62,21 +62,18 @@ ${(v.filters || []).map((f, $index) => html`
 `)}
 </div>
 <div style="overflow-x: auto">
-<table style="width: 100%; min-width: 1320px; border-collapse: collapse; font-size: 14px">
-<thead><tr><th>DATE</th><th>NAME</th><th>CLASS</th><th>TEAM</th><th>INTERESTS</th><th>EXPERIENCE</th><th>HOURS / WEEK</th><th>CONTACT</th><th>WHY THEY’RE JOINING</th><th><span style="position: absolute; left: -9999px">Delete</span></th></tr></thead>
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+<thead><tr><th>DATE</th><th>NAME</th><th>CLASS</th><th>TEAM</th><th>HOURS / WEEK</th><th>CONTACT</th><th><span style="position: absolute; left: -9999px">Details</span></th></tr></thead>
 <tbody>
 ${(v.rows || []).map((r, $index) => html`
-<tr>
+<tr onClick=${r.open} style="cursor: pointer">
 <td style="white-space: nowrap; color: #A9B8D6">${r.date}</td>
 <td style="white-space: nowrap; font-weight: 600">${r.name}</td>
 <td>${r.cls}</td>
 <td><span style="display: inline-block; white-space: nowrap; border: 1px solid #13647F; color: #0FEEFF; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600">${r.track}</span></td>
-<td style="color: #C9D4EA; line-height: 1.45; min-width: 150px">${r.focus}</td>
-<td style="color: #C9D4EA; line-height: 1.45; min-width: 200px">${r.exp}</td>
 <td style="white-space: nowrap">${r.hours}</td>
 <td style="white-space: nowrap; line-height: 1.5">${r.phone}<div style="color: #0FEEFF">${r.insta}</div></td>
-<td style="color: #C9D4EA; line-height: 1.45; max-width: 320px">${r.why}</td>
-<td><button type="button" onClick=${r.remove} aria-label="Delete this sign-up" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #13647F; background: transparent; color: #A9B8D6; font: 600 12px 'Public Sans', sans-serif; cursor: pointer">Delete</button></td>
+<td style="text-align: right"><button type="button" onClick=${r.open} aria-label=${r.viewLabel} style="height: 36px; padding: 0 10px 0 14px; border-radius: 8px; border: 1px solid #13647F; background: transparent; color: #0FEEFF; font: 600 13px 'Public Sans', sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 4px">View<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></td>
 </tr>
 `)}
 </tbody>
@@ -91,7 +88,47 @@ ${v.empty ? html`
 </div>`;
   }
 
-  const field = 'height: 50px; width: 100%; border: 1.5px solid #13647F; border-radius: 10px; padding: 0 14px; font: 16px \'Public Sans\', sans-serif; background: #010F32; color: #FFFFFF; box-sizing: border-box';
+  const LBL = 'font-size: 12px; font-weight: 700; letter-spacing: 1.2px; color: #0FEEFF';
+  function viewDetail(r, self, list) {
+    const i = list.findIndex((x) => x.id === r.id), prev = list[i - 1], next = list[i + 1];
+    const close = () => self.setState({ openId: null });
+    const block = (label, body) => html`<div style="display: flex; flex-direction: column; gap: 8px; padding: 18px 0; border-bottom: 1px solid #1C3A5E"><span style=${LBL}>${label}</span>${body}</div>`;
+    const none = html`<span style="font-size: 14px; color: #7F93B5">Not answered</span>`;
+    const text = (t) => (t ? html`<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #E6EEFA; white-space: pre-wrap; overflow-wrap: anywhere">${t}</p>` : none);
+    const link = (href, label) => html`<a href=${href} target="_blank" rel="noopener" style="color: #0FEEFF; font-size: 15px; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere">${label}</a>`;
+    const phone = (r.phone || '').replace(/[^0-9+]/g, ''), insta = (r.instagram || '').replace(/[^A-Za-z0-9._]/g, '');
+    const contact = [
+      r.phone ? link('tel:' + phone, r.phone) : null,
+      r.email ? link('mailto:' + encodeURIComponent(r.email).replace('%40', '@'), r.email) : null,
+      insta ? link('https://www.instagram.com/' + insta + '/', '@' + insta) : null,
+    ].filter(Boolean);
+    const nav = (row, label, arrow) => html`<button type="button" disabled=${!row} onClick=${() => row && self.setState({ openId: row.id })} style="height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #13647F; background: transparent; color: #FFFFFF; font: 600 14px 'Public Sans', sans-serif; cursor: pointer; opacity: ${row ? 1 : 0.4}">${arrow === 'l' ? '‹ ' + label : label + ' ›'}</button>`;
+    return html`<div role="dialog" aria-modal="true" aria-labelledby="d-title" style="position: fixed; inset: 0; z-index: 50; display: flex; justify-content: flex-end; font-family: 'Public Sans', system-ui, sans-serif; color: #FFFFFF">
+<div onClick=${close} style="position: absolute; inset: 0; background: rgba(1, 15, 50, 0.72)"></div>
+<aside style="position: relative; width: min(560px, 100%); height: 100%; overflow-y: auto; background: #0A1A40; border-left: 1px solid #13647F; padding: 22px clamp(18px, 4vw, 32px) 32px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid #11C3D8">
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style=${LBL}>SIGNED UP ${fmtDate(r.created_at).toUpperCase()}</span>
+<h2 id="d-title" style="margin: 0; font-size: 26px; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere">${r.full_name}</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: #C9D4EA">Class ${r.class}<span style="display: inline-block; border: 1px solid #13647F; color: #0FEEFF; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600">${r.team}</span></div>
+</div>
+<button id="d-close" type="button" onClick=${close} aria-label="Close" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid #13647F; background: #010F32; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+${block('CONTACT', contact.length ? html`<div style="display: flex; flex-direction: column; gap: 4px">${contact}</div>` : none)}
+${block('INTERESTS IN THIS TEAM', (r.interests || []).length ? html`<div style="display: flex; flex-wrap: wrap; gap: 8px">${r.interests.map((x) => html`<span style="border: 1px solid #13647F; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600">${x}</span>`)}</div>` : none)}
+${block('HOURS PER WEEK', text(r.hours))}
+${block('EXPERIENCE IN THIS FIELD', text(r.experience))}
+${block('WHY THEY WANT TO JOIN 1KM', text(r.why))}
+<div style="flex: 1; min-height: 24px"></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 18px">
+<div style="display: flex; gap: 8px">${nav(prev, 'Previous', 'l')}${nav(next, 'Next', 'r')}</div>
+<button type="button" onClick=${() => self.remove(r.id, r.full_name)} style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #E5677A; background: transparent; color: #FFB3BE; font: 600 14px 'Public Sans', sans-serif; cursor: pointer">Delete sign-up</button>
+</div>
+</aside>
+</div>`;
+  }
+
+  const field = 'height: 50px; width: 100%;border: 1.5px solid #13647F; border-radius: 10px; padding: 0 14px; font: 16px \'Public Sans\', sans-serif; background: #010F32; color: #FFFFFF; box-sizing: border-box';
   const label = 'font-size: 12px; font-weight: 700; letter-spacing: 1.2px; color: #0FEEFF';
 
   function viewLogin(s, self) {
@@ -116,13 +153,23 @@ ${s.msg ? html`<p role="status" style="margin: 0; padding: 12px 14px; border-rad
   class Admin extends Component {
     constructor(p) {
       super(p);
-      this.state = { session: null, checked: false, mode: 'signin', busy: false, msg: '', msgBad: false, rows: [], loaded: false, loadError: '', filter: 'All', copied: false };
+      this.state = { session: null, checked: false, mode: 'signin', busy: false, msg: '', msgBad: false, rows: [], loaded: false, loadError: '', filter: 'All', copied: false, openId: null };
     }
     componentDidMount() {
       db.auth.getSession().then(({ data }) => { this.setState({ session: data.session, checked: true }); if (data.session) this.load(); });
       this.sub = db.auth.onAuthStateChange((_e, session) => { this.setState({ session }); if (session) this.load(); });
+      this.onKey = (e) => { if (e.key === 'Escape' && this.state.openId) this.setState({ openId: null }); };
+      document.addEventListener('keydown', this.onKey);
     }
-    componentWillUnmount() { if (this.sub && this.sub.data) this.sub.data.subscription.unsubscribe(); }
+    componentDidUpdate(_pp, ps) {
+      if (this.state.openId === ps.openId) return;
+      document.body.style.overflow = this.state.openId ? 'hidden' : '';
+      if (this.state.openId && !ps.openId) { const b = document.getElementById('d-close'); if (b) b.focus(); }
+    }
+    componentWillUnmount() {
+      if (this.sub && this.sub.data) this.sub.data.subscription.unsubscribe();
+      document.removeEventListener('keydown', this.onKey);
+    }
     async submit() {
       const email = document.getElementById('a-email').value.trim(), password = document.getElementById('a-pass').value;
       this.setState({ busy: true, msg: '' });
@@ -148,7 +195,7 @@ ${s.msg ? html`<p role="status" style="margin: 0; padding: 12px 14px; border-rad
     async remove(id, name) {
       if (!window.confirm('Delete the sign-up from ' + name + '? This can’t be undone.')) return;
       const { error } = await db.from('signups').delete().eq('id', id);
-      if (error) window.alert('Couldn’t delete: ' + error.message); else this.load();
+      if (error) window.alert('Couldn’t delete: ' + error.message); else { this.setState({ openId: null }); this.load(); }
     }
     csv() {
       const cols = ['created_at', 'full_name', 'class', 'team', 'interests', 'experience', 'hours', 'phone', 'email', 'instagram', 'why'];
@@ -169,7 +216,7 @@ ${s.msg ? html`<p role="status" style="margin: 0; padding: 12px 14px; border-rad
       const shown = rows.filter((r) => f === 'All' || r.team === f);
       return {
         countTitle: rows.length === 1 ? '1 person signed up' : rows.length + ' people signed up',
-        subtitle: s.loadError ? 'Couldn’t load sign-ups: ' + s.loadError : s.loaded ? 'Newest first. Refresh the page to see new answers.' : 'Loading…',
+        subtitle: s.loadError ? 'Couldn’t load sign-ups: ' + s.loadError : s.loaded ? 'Newest first. Click a person to see everything they wrote.' : 'Loading…',
         copyLabel: s.copied ? 'Link copied' : 'Copy form link',
         copyLink: () => { const done = () => { this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1800); }; if (navigator.clipboard) navigator.clipboard.writeText(KM.formUrl).then(done, () => window.prompt('Copy this link:', KM.formUrl)); else window.prompt('Copy this link:', KM.formUrl); },
         downloadCsv: () => this.csv(),
@@ -179,7 +226,7 @@ ${s.msg ? html`<p role="status" style="margin: 0; padding: 12px 14px; border-rad
         rows: shown.map((r) => ({
           date: fmtDate(r.created_at), name: r.full_name, cls: r.class, track: r.team, focus: (r.interests || []).join(', '),
           exp: r.experience, hours: r.hours || '', phone: r.phone || '', insta: r.instagram ? '@' + r.instagram : '', why: r.why || '',
-          remove: () => this.remove(r.id, r.full_name),
+          open: () => this.setState({ openId: r.id }), viewLabel: 'View the answers from ' + r.full_name,
         })),
         empty: s.loaded && !s.loadError && shown.length === 0,
         emptyText: rows.length ? 'No sign-ups for this team yet.' : 'No sign-ups yet. Copy the form link and share it with members.',
@@ -193,7 +240,9 @@ ${s.msg ? html`<p role="status" style="margin: 0; padding: 12px 14px; border-rad
       if (email !== KM.adminEmail.toLowerCase()) {
         return html`<div class="km-boot" style="flex-direction: column; gap: 16px; text-align: center; padding: 24px">This account (${email}) can’t see the 1KM sign-ups.<button type="button" onClick=${() => db.auth.signOut()} style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #0FEEFF; background: transparent; color: #0FEEFF; font: 600 14px 'Public Sans', sans-serif; cursor: pointer">Sign out</button></div>`;
       }
-      return viewTable(this.renderVals());
+      const cur = s.openId && s.rows.find((r) => r.id === s.openId);
+      const list = s.rows.filter((r) => s.filter === 'All' || r.team === s.filter);
+      return [viewTable(this.renderVals()), cur ? viewDetail(cur, this, list) : null];
     }
   }
 
